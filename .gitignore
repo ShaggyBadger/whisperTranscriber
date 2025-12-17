@@ -1,0 +1,33 @@
+# folder stuff for the local environment
+/.vscode
+/venv
+
+.python-version
+*.csv
+*.db
+
+
+*.env
+__pycache__/
+*.pyc
+
+/home/alexander/.gemini/tmp/
+GEMINI.md
+
+# Audio files
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.ogg
+
+# Data / outputs
+audio/
+recordings/
+outputs/
+
+# Alembic / migrations
+alembic.ini
+alembic/
+*/alembic/
+*/alembic.ini

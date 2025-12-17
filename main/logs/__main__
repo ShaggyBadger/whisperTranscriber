@@ -1,0 +1,8 @@
+2025-12-17 13:06:43,230 [INFO] root: Starting DB Management Interface
+2025-12-17 13:06:45,362 [INFO] root: Initializing or updating database schema
+2025-12-17 13:09:46,775 [INFO] root: Starting DB Management Interface
+2025-12-17 13:09:48,102 [INFO] root: Initializing or updating database schema
+2025-12-17 13:10:45,010 [INFO] root: Starting DB Management Interface
+2025-12-17 13:10:45,277 [INFO] root: Initializing or updating database schema
+2025-12-17 13:14:20,539 [INFO] root: Starting DB Management Interface
+2025-12-17 13:14:21,302 [INFO] root: Generating new migration script
