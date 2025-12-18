@@ -12,5 +12,7 @@ TEMP_DIR.mkdir(parents=True, exist_ok=True)
 TEMP_MP3_PATH = TEMP_DIR / "task_audio.mp3"
 TEMP_MP3_PATH.parent.mkdir(parents=True, exist_ok=True)
 
-TEMP_TRANSCRIPT_PATH = TEMP_DIR / "task_transcript.txt"
+TEMP_TRANSCRIPT_PATH = TEMP_MP3_PATH.with_suffix(".txt")
 TEMP_TRANSCRIPT_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+SERVER_TIMEOUT = 60 # seconds for server request timeouts
