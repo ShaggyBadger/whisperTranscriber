@@ -22,7 +22,7 @@ LOG_DIR.mkdir(exist_ok=True)
 
 def setup_logging(
     log_file: str = "app.log",
-    level: int = logging.INFO,
+    level: int = logging.DEBUG,
     max_bytes: int = 5_000_000,
     backup_count: int = 20
 ):
