@@ -26,9 +26,13 @@ GEMINI.md
 audio/
 recordings/
 outputs/
+whisperFiles/
 
 # Alembic / migrations
 alembic.ini
 alembic/
 */alembic/
 */alembic.ini
+
+# bash scripts
+*.sh

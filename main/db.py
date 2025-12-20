@@ -23,6 +23,27 @@ from main import models
 engine = sa.create_engine(f"sqlite:///{db_path}")
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
+def update_database(job_ulid: str, new_status: str):
+    """
+    Updates the status of a job in the database.
+    """
+    db_session = SessionLocal()
+    try:
+        job = db_session.query(models.Jobs).filter(models.Jobs.ulid == job_ulid).first()
+        if job:
+            job.status = new_status
+            job.updated_at = datetime.now(timezone.utc)
+            db_session.commit()
+            logger.info(f"Job {job_ulid} status updated to {new_status}")
+        else:
+            logger.warning(f"Job {job_ulid} not found for status update.")
+    except Exception as e:
+        db_session.rollback()
+        logger.error(f"Error updating job {job_ulid} status to {new_status}: {e}")
+        raise
+    finally:
+        db_session.close()
+
 class DbManagement:
     """
     A class for managing the database. Provides a simple

@@ -1,17 +1,32 @@
 import subprocess
 import time
 import logging
-import requests
+import requests, json
 from main import config
 from main.db import update_database # Import the centralized update_database function
 from main.models import Jobs
+import os
 
 logger = logging.getLogger(__name__)
 
-def transcribe_audio(ulid, file_path, model="medium"):
+def send_heartbeat(ulid):
+    url = f'{config.SERVER_URL}/heartbeat/{ulid}'
+    try:
+        response = requests.get(url)
+        data = response.json()
+    except Exception as e:
+        logging.debug(f'Failure to communicate with server: {e}')
+        pass
+
+def transcribe_audio(ulid, file_path, model="medium", num_threads=3):
     logger.info(f"Starting transcription for {file_path.name}")
     start_time = time.time()
-    update_database(ulid, status='transcribing')
+    update_database(ulid, new_status='transcribing')
+
+    # Limit number of CPU threads
+    env = os.environ.copy()
+    env["OMP_NUM_THREADS"] = str(num_threads)
+    env["MKL_NUM_THREADS"] = str(num_threads)
 
     p = subprocess.Popen(
         [
@@ -20,15 +35,17 @@ def transcribe_audio(ulid, file_path, model="medium"):
             "--model", model,
             "--language", "English",
             "--output_format", "txt",
-            "--output_dir", str(config.TEMP_DIR)
+            "--output_dir", str(config.TEMP_DIR),
+            "--device", "cpu"  # force CPU
         ],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        text=True
+        text=True,
+        env=env
     )
 
     HEARTBEAT_INTERVAL = 15
-
+    
     while p.poll() is None:
         send_heartbeat(ulid)
         time.sleep(HEARTBEAT_INTERVAL)
@@ -37,14 +54,8 @@ def transcribe_audio(ulid, file_path, model="medium"):
 
     if p.returncode != 0:
         logger.error(f"Whisper failed: {stderr}")
-        let_server_know_of_error(ulid, stderr)
         raise RuntimeError("Transcription failed")
 
-    # After process completes
-    
-    # Dynamically construct the expected transcription output file path
-    # Whisper names the output file based on the input audio file's stem
-    # and places it in the specified output directory.
     expected_transcript_path = config.TEMP_DIR / f"{file_path.stem}.txt"
 
     if not expected_transcript_path.exists():
@@ -54,8 +65,8 @@ def transcribe_audio(ulid, file_path, model="medium"):
 
     logger.info("Whisper transcription completed successfully")
 
-    update_database(ulid, status='complete - sending to server')
+    update_database(ulid, new_status='complete - sending to server')
     end_time = time.time()
-    logger.info(f'total seconds spent transcribing: {end_time - start_time}')
-    return expected_transcript_path
+    logger.info(f'Total seconds spent transcribing: {end_time - start_time}')
 
+    return expected_transcript_path

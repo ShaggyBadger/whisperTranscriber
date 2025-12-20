@@ -15,6 +15,22 @@ from main.models import Jobs
 from main.transcriber import transcribe_audio
 from main.db import update_database # Import the centralized update_database function
 
+def check_server_status():
+    logger.info('Checking if server is available...')
+    url = f"{config.SERVER_URL}/status"
+    try:
+        response = requests.get(url)
+        data = response.json()
+        logger.debug(f'server check status info: {data}')
+
+        if data.get('status') != 'running':
+            return False
+        
+        return True
+    except Exception as e:
+        logging.error(f'Error checking server: {e}. Probably that means the server is not running')
+        return False
+
 def request_mp3(ulid):
     logger.info(f'Starting request_mp3 function. ULID input: {ulid}')
     url = f"{config.SERVER_URL}/request-mp3/{ulid}"
@@ -157,9 +173,20 @@ def resubmit_unsent_jobs():
     finally:
         db_session.close()
 
+def request_new_job():
+    logger.info(f'requesting new job from the server')
+    url = f'{config.SERVER_URL}/request-new-job'
+    
+    response = requests.get(url)
+    data = response.json()
+
+    if data.get('job_available'):
+        return data
+    
+    return None
 
 def main_loop(retry=True, interval=60):
-    logger.info("Program started successfully.")
+    logger.info("\n*******\n\n*****Program started successfully.*****")
     
     while True:
         if not check_server_status():
@@ -280,21 +307,21 @@ def main_loop(retry=True, interval=60):
                 finally:
                     db_session.close()
             
-            finally:
-                # Clean up temporary files
-                if config.TEMP_MP3_PATH.exists():
-                    try:
-                        config.TEMP_MP3_PATH.unlink(missing_ok=True)
-                        logger.info(f"Cleaned up {config.TEMP_MP3_PATH}")
-                    except Exception as e:
-                        logger.error(f"Failed to clean up {config.TEMP_MP3_PATH}: {e}")
-                # Only clean up transcript if it was successfully submitted
-                if cleanup_transcript_file and transcript_filepath and transcript_filepath.exists():
-                    try:
-                        transcript_filepath.unlink(missing_ok=True)
-                        logger.info(f"Cleaned up {transcript_filepath}")
-                    except Exception as e:
-                        logger.error(f"Failed to clean up {transcript_filepath}: {e}")
+            # finally:
+            #     # Clean up temporary files
+            #     if config.TEMP_MP3_PATH.exists():
+            #         try:
+            #             config.TEMP_MP3_PATH.unlink(missing_ok=True)
+            #             logger.info(f"Cleaned up {config.TEMP_MP3_PATH}")
+            #         except Exception as e:
+            #             logger.error(f"Failed to clean up {config.TEMP_MP3_PATH}: {e}")
+            #     # Only clean up transcript if it was successfully submitted
+            #     if cleanup_transcript_file and transcript_filepath and transcript_filepath.exists():
+            #         try:
+            #             transcript_filepath.unlink(missing_ok=True)
+            #             logger.info(f"Cleaned up {transcript_filepath}")
+            #         except Exception as e:
+            #             logger.error(f"Failed to clean up {transcript_filepath}: {e}")
         
         else:
             if retry:
@@ -303,8 +330,10 @@ def main_loop(retry=True, interval=60):
             else:
                 logger.info("No new tasks available. Shutting down.")
 
+lock = FileLock(config.LOCK_PATH)
+
 if __name__ == "__main__":
-    logger_setup.setup_logging(log_file="app.log", level=logging.DEBUG)
+    logger_setup.setup_logging(log_file="app.log", level=logging.INFO)
     try:
         # Will wait up to 5 seconds to acquire the lock
         with lock.acquire(timeout=5):
